@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas Trivia Showdown</title>
+<meta name="theme-color" content="#9E1A2E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#A51C30; --bg-deep:#7E1022; --gold:#E6B44C; --gold-soft:#F3D58F; --pink:#F6DDE0; --ink:#FFFFFF;
+  --tA:#7B1020; --tB:#1F4E7A; --tC:#B4841A; --tD:#1D6A4A; --ok:#5FA845; --ok-deep:#3E7F2C; --bad:#2B0A10;
+  --glass:rgba(255,255,255,.08); --glass-2:rgba(0,0,0,.18); --line:rgba(255,255,255,.16);
+  --radius:18px; --shadow:0 18px 40px rgba(40,0,8,.35);
+  --font:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--font);color:var(--ink);background:
+  radial-gradient(1200px 700px at 50% -10%, #C42A40 0%, transparent 60%),
+  radial-gradient(900px 600px at 100% 110%, #6E0E1E 0%, transparent 55%),
+  var(--bg);
+  min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── Ambient: string lights + snow ── */
+.lights{position:fixed;inset:0 0 auto 0;height:34px;display:flex;justify-content:space-between;padding:0 6px;z-index:5;pointer-events:none}
+.lights::before{content:"";position:absolute;left:0;right:0;top:6px;height:14px;border-bottom:2px solid rgba(20,40,20,.75);border-radius:0 0 50% 50%/0 0 100% 100%}
+.bulb{position:relative;top:12px;width:10px;height:16px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:twinkle 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.bulb::before{content:"";position:absolute;top:-5px;left:2px;width:6px;height:6px;background:#2d3a2d;border-radius:2px}
+@keyframes twinkle{0%,100%{opacity:1;filter:brightness(1.1)}50%{opacity:.55;filter:brightness(.8)}}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.flake{position:absolute;top:-30px;color:rgba(255,255,255,.22);animation:fall linear infinite;user-select:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(240deg)}}
+
+/* ── Shell ── */
+.app{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:46px clamp(12px,3vw,28px) 28px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand{font-size:.78rem;font-weight:800;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
+.tb-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--glass-2);border:1px solid var(--line);font-size:.85rem;font-weight:600;white-space:nowrap}
+.chip b{color:var(--gold)}
+.dot{width:8px;height:8px;border-radius:50%;background:#7CD36A;box-shadow:0 0 8px #7CD36A}
+.dot.off{background:#F0A35E;box-shadow:0 0 8px #F0A35E}
+.link{background:none;border:0;color:var(--pink);text-decoration:underline;text-underline-offset:3px;padding:6px 4px;font-size:.85rem}
+.link:hover{color:#fff}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:12px 20px;font-weight:800;letter-spacing:.02em;border:1px solid transparent;transition:transform .12s ease, filter .12s ease, background .2s;min-height:46px}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#F1C566,#E0A93A);color:#5A0D18;box-shadow:0 6px 0 #A8771C, 0 10px 24px rgba(0,0,0,.25)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.primary:active{box-shadow:0 3px 0 #A8771C}
+.btn.ghost{background:var(--glass);color:#fff;border-color:var(--line)}
+.btn.ghost:hover{background:rgba(255,255,255,.14)}
+.btn.green{background:linear-gradient(180deg,#78BE5A,#5A9E3F);color:#fff;box-shadow:0 6px 0 #3E7429}
+.btn.danger{background:transparent;color:#FFD3D8;border-color:rgba(255,190,200,.45)}
+.btn.danger:hover{background:rgba(0,0,0,.2)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+.btn.sm{padding:6px 10px;min-height:32px;font-size:.8rem;border-radius:9px}
+
+/* ── Login ── */
+.login{display:grid;place-items:center;min-height:calc(100vh - 140px)}
+.login-card{width:min(560px,100%);text-align:center;padding:clamp(24px,5vw,48px);border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(6px)}
+.eyebrow{margin:0 0 10px;font-size:.8rem;letter-spacing:.3em;color:var(--pink);font-weight:700}
+.title{margin:0;line-height:.95;font-weight:900;letter-spacing:.01em}
+.title .w{display:block;color:#fff;font-size:clamp(2.4rem,7vw,4.6rem)}
+.title .g{display:block;color:var(--gold);font-size:clamp(1.6rem,4.6vw,3rem);margin-top:6px;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.sub{color:var(--pink);margin:14px 0 0;font-size:1rem}
+form.join{margin-top:26px;display:grid;gap:12px;text-align:left}
+label.lbl{font-size:.82rem;font-weight:700;letter-spacing:.08em;color:var(--pink);text-transform:uppercase}
+.input{width:100%;padding:14px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.22);color:#fff;font-size:1.1rem;font-weight:600}
+.input::placeholder{color:rgba(255,255,255,.5)}
+.input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(230,180,76,.25)}
+.lobby{margin-top:22px;font-size:.9rem;color:var(--pink)}
+.roster{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.pchip{padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.2);border:1px solid var(--line);font-size:.8rem;font-weight:600}
+.pchip.on{background:rgba(95,168,69,.35);border-color:rgba(160,230,130,.55)}
+.pchip.me{background:var(--gold);color:#5A0D18;border-color:var(--gold)}
+.notice{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.22);font-size:.9rem;color:var(--pink);text-align:left}
+
+/* ── Game layout ── */
+.statusbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.slabel{font-size:.78rem;font-weight:800;letter-spacing:.2em;color:var(--pink)}
+.sync{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--glass-2);border:1px solid var(--line)}
+.sync.live .dot{background:#7CD36A}
+.sync.ahead{background:rgba(230,180,76,.18);border-color:rgba(230,180,76,.5);color:var(--gold-soft)}
+.sync.ahead .dot,.sync.review .dot{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.stage{position:relative;border-radius:24px;background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.20));border:1px solid var(--line);box-shadow:var(--shadow);padding:clamp(18px,3.4vw,44px);min-height:min(64vh,620px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.stage.enter>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.pnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.pnav .mid{display:flex;gap:8px}
+.hint{font-size:.82rem;color:var(--pink);text-align:center;margin:12px 0 0;opacity:.9}
+
+/* ── Slide content ── */
+.center{text-align:center;display:flex;flex-direction:column;align-items:center}
+.kicker{margin:0 0 8px;font-size:clamp(.8rem,1.4vw,1rem);letter-spacing:.18em;font-weight:900;color:var(--gold)}
+.headline{margin:0;font-size:clamp(1.8rem,4.4vw,3.2rem);font-weight:900;color:var(--gold);letter-spacing:.01em}
+.qnum{margin:0 0 6px;font-size:.95rem;font-weight:900;letter-spacing:.06em;color:var(--gold)}
+.qtext{margin:0 auto 22px;font-size:clamp(1.25rem,2.8vw,2.1rem);font-weight:800;line-height:1.25;text-align:center;max-width:30ch;text-wrap:balance}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.6vw,18px)}
+.tile{position:relative;display:flex;align-items:center;gap:14px;text-align:left;color:#fff;border:2px solid rgba(0,0,0,.35);border-radius:16px;padding:clamp(12px,1.8vw,20px);min-height:clamp(70px,9vw,104px);font-weight:800;font-size:clamp(1rem,1.7vw,1.25rem);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 14px rgba(0,0,0,.18);transition:transform .15s ease, box-shadow .2s, opacity .25s, filter .2s}
+.tile.tA{background:var(--tA)} .tile.tB{background:var(--tB)} .tile.tC{background:var(--tC)} .tile.tD{background:var(--tD)}
+button.tile:hover:not([disabled]){transform:translateY(-2px);filter:brightness(1.08)}
+.tile .letter{flex:none;display:grid;place-items:center;width:clamp(36px,4vw,48px);height:clamp(36px,4vw,48px);border-radius:12px;background:rgba(255,255,255,.16);font-size:clamp(1.1rem,2vw,1.5rem);font-weight:900}
+.tile .badge{position:absolute;top:-11px;right:12px;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:900;letter-spacing:.06em;background:var(--gold);color:#5A0D18;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.tile.picked{outline:4px solid var(--gold);outline-offset:2px;box-shadow:0 0 0 8px rgba(230,180,76,.22),0 10px 24px rgba(0,0,0,.25)}
+.tile.correct{background:var(--ok);border-color:#CFF5BE;box-shadow:0 0 0 6px rgba(120,210,90,.3),0 10px 28px rgba(0,0,0,.25)}
+.tile.wrong{opacity:.75;filter:saturate(.4);outline:3px dashed rgba(255,255,255,.6);outline-offset:2px}
+.tile.dim{opacity:.38;filter:saturate(.5)}
+button.tile[disabled]{cursor:default}
+.foot{margin:18px 0 0;font-size:.95rem;color:var(--pink);text-align:center;min-height:1.4em}
+.foot strong{color:#fff}
+.progress{height:10px;border-radius:999px;background:rgba(0,0,0,.25);overflow:hidden;margin:10px auto 0;max-width:420px}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#F7DA92);border-radius:999px;transition:width .4s ease}
+.answer-card{margin:10px auto 0;width:min(760px,100%);padding:clamp(22px,4vw,40px);border-radius:20px;background:linear-gradient(180deg,#71B653,#5A9C3F);border:2px solid rgba(0,0,0,.35);font-size:clamp(1.5rem,3.6vw,2.6rem);font-weight:900;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.answer-card .sep{opacity:.7;margin:0 .35em}
+.why{margin:20px auto 0;font-size:clamp(1rem,1.8vw,1.3rem);max-width:46ch}
+.result{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:10px 18px;border-radius:999px;font-weight:800;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.result.win{background:rgba(95,168,69,.35);border-color:rgba(170,240,140,.6)}
+.stat{margin-top:14px;color:var(--pink);font-size:.95rem}
+.rules{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px;counter-reset:r}
+.rules li{display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:12px;background:linear-gradient(180deg,#6EAE51,#5C9A42);border:1px solid rgba(0,0,0,.25);font-weight:700;font-size:clamp(.95rem,1.6vw,1.12rem)}
+.rules li::before{counter-increment:r;content:counter(r,decimal-leading-zero);font-weight:900;opacity:.85;min-width:26px}
+.lb{width:min(760px,100%);margin:18px auto 0;display:grid;gap:10px}
+.lrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:14px 20px;border-radius:14px;font-weight:800;font-size:clamp(1rem,1.8vw,1.25rem);text-align:left;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.lrow.p1{background:#178A6B} .lrow.p2{background:#18191C} .lrow.p3{background:#1D3FC4}
+.lrow .place{font-size:.8em;letter-spacing:.1em;min-width:7.2em}
+.lrow .pts{color:var(--gold-soft)}
+.lrow.empty{background:rgba(0,0,0,.18);color:rgba(255,255,255,.55);font-weight:600}
+.board{width:min(760px,100%);margin:14px auto 0;display:grid;gap:6px;max-height:44vh;overflow:auto;padding:2px 4px}
+.brow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid transparent;text-align:left;font-weight:700}
+.brow.top{background:rgba(230,180,76,.22);border-color:rgba(230,180,76,.6)}
+.brow.me{outline:2px solid #fff;outline-offset:-2px}
+.brow .rk{font-weight:900;color:var(--gold)}
+.banner{margin:14px auto 0;padding:10px 16px;border-radius:12px;font-weight:700;background:rgba(0,0,0,.22);border:1px solid var(--line);max-width:760px}
+.banner.warn{background:rgba(230,180,76,.2);border-color:rgba(230,180,76,.6);color:#FFF1CF}
+form.tb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+form.tb .input{width:200px;text-align:center;font-size:1.4rem}
+.podium{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(12px,2vw,22px);align-items:end;width:min(720px,100%);margin:22px auto 0}
+.step{border-radius:18px 18px 10px 10px;padding:18px 16px;text-align:center;box-shadow:var(--shadow)}
+.step .medal{font-size:clamp(2rem,4vw,3rem);line-height:1}
+.step .pl{font-size:.8rem;letter-spacing:.2em;font-weight:900;margin-top:6px;opacity:.9}
+.step .nm{font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:900;margin-top:6px;overflow-wrap:anywhere}
+.step .sc{margin-top:6px;font-weight:700;opacity:.9}
+.step.first{background:linear-gradient(180deg,#F1C566,#D59A2A);color:#4B0A14;min-height:230px;display:flex;flex-direction:column;justify-content:center}
+.step.second{background:linear-gradient(180deg,#E9EDF2,#B9C2CC);color:#2A2F36;min-height:180px;display:flex;flex-direction:column;justify-content:center}
+.big-thanks .w{font-size:clamp(2rem,6vw,4.2rem)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:drop linear forwards}
+@keyframes drop{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+
+/* ── Host ── */
+.host{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.host.presenting{grid-template-columns:minmax(0,1fr)}
+.host.presenting .panel{display:none}
+.hostnav{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.hostnav select{flex:1;min-width:180px;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);color:#fff;border:1px solid var(--line);font-weight:600}
+.hostnav select option{color:#000}
+.panel{display:grid;gap:12px;position:sticky;top:46px;max-height:calc(100vh - 60px);overflow:auto;padding-right:2px}
+.card{background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:.72rem;letter-spacing:.18em;color:var(--gold);font-weight:900;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.card .key{font-size:1.15rem;font-weight:900}
+.card .key small{display:block;font-size:.82rem;font-weight:500;color:var(--pink);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.srow{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.9rem}
+.srow:last-child{border-bottom:0}
+.srow .rk{color:var(--gold);font-weight:900}
+.srow .x{background:none;border:0;color:rgba(255,255,255,.55);font-size:1rem;padding:2px 6px;border-radius:6px}
+.srow .x:hover{color:#fff;background:rgba(0,0,0,.25)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;word-break:break-all;background:rgba(0,0,0,.25);padding:8px 10px;border-radius:8px;margin:0 0 8px}
+.muted{color:var(--pink);font-size:.85rem;margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;z-index:50;padding:12px 18px;border-radius:12px;background:#1B1014;color:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.25s;max-width:min(92vw,520px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:#5C0B17;border:1px solid #FF9AA8}
+
+@media (max-width:980px){
+  .host{grid-template-columns:1fr}
+  .panel{position:static;max-height:none}
+}
+@media (max-width:640px){
+  .tiles{grid-template-columns:1fr}
+  .stage{min-height:auto;border-radius:18px}
+  .podium{grid-template-columns:1fr}
+  .podium .first{order:-1}
+  .lrow{grid-template-columns:1fr auto}
+  .lrow .place{grid-column:1/-1;min-width:0}
+  .pnav .btn{padding:12px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .snow,.confetti{display:none}
+}
+</style>
+<script src="engine.js"></script>
+</head>
+<body>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">Holiday Trivia Showdown</div>
+    <div class="tb-right" id="tbRight"></div>
+  </header>
+  <main id="view" aria-live="polite"></main>
+</div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var MODE = window.TRIVIA_MODE === 'server' ? 'server' : (window.TriviaEngine ? 'local' : 'none');
+  var E = window.TriviaEngine || null;
+  var SKEY = 'holiday-trivia-session';
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  var session = loadSession();     // { role:'player'|'host', id, name, token }
+  var V = null;                    // latest view from engine/server
+  var connected = false;
+  var viewSlide = null, prevHost = null, lastAnim = null;
+  var showHostLogin = false, presenting = false;
+  var pending = {};                // optimistic answers
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ord(n) { var s = ['TH', 'ST', 'ND', 'RD'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function loadSession() { try { return JSON.parse(sessionStorage.getItem(SKEY)) || {}; } catch (_) { return {}; } }
+  function saveSession() { try { sessionStorage.setItem(SKEY, JSON.stringify(session)); } catch (_) {} }
+
+  var toastTimer;
+  function toast(msg, err) {
+    var t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = 'toast'; }, 3200);
+  }
+
+  /* ───────── Transport: live server (SSE) or local demo (localStorage) ───────── */
+  var T = MODE === 'server' ? serverTransport() : (MODE === 'local' ? localTransport() : null);
+
+  function serverTransport() {
+    var es = null;
+    function post(url, body) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { ok: false, error: 'Can’t reach the game server. Check your connection.' }; });
+    }
+    return {
+      connect: function () {
+        if (es) es.close();
+        var p = new URLSearchParams();
+        if (session.id) p.set('id', session.id);
+        if (session.token) p.set('token', session.token);
+        es = new EventSource('events?' + p.toString());
+        es.onopen = function () { setConn(true); };
+        es.onerror = function () { setConn(false); };
+        es.onmessage = function (e) { try { onView(JSON.parse(e.data)); } catch (_) {} };
+      },
+      send: function (action) { return post('api/action', { action: action, token: session.token }); },
+      hostLogin: function (pin) { return post('api/host-login', { pin: pin }); }
+    };
+  }
+
+  function localTransport() {
+    var KEY = 'holiday-trivia-state-v1';
+    function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (_) {} return E.init(); }
+    function refresh() { onView(E.view(load(), { id: session.id, host: session.role === 'host' })); }
+    window.addEventListener('storage', function (e) { if (e.key === KEY) refresh(); });
+    return {
+      connect: function () { setConn(true); refresh(); },
+      send: function (action) {
+        if (E.HOST_ACTIONS.indexOf(action.type) >= 0 && session.role !== 'host') return Promise.resolve({ ok: false, error: 'Host access required.' });
+        var st = load(); var r = E.apply(st, action);
+        if (r.ok) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} }
+        refresh(); return Promise.resolve(r);
+      },
+      hostLogin: function (pin) {
+        return Promise.resolve(String(pin) === E.LOCAL_HOST_PIN ? { ok: true, token: 'local' } : { ok: false, error: 'That host PIN is not correct.' });
+      }
+    };
+  }
+
+  function setConn(v) { if (connected !== v) { connected = v; renderTopbar(); } }
+
+  function onView(v) {
+    V = v;
+    if (session.role === 'player' && session.id && !v.me) {
+      session = {}; saveSession(); viewSlide = null; prevHost = null;
+      toast('You’ve been signed out (the game was reset or you were removed). Please join again.', true);
+      T.connect(); render(); return;
+    }
+    if (v.me) {   // drop optimistic picks the server has confirmed
+      Object.keys(pending).forEach(function (k) { if (v.me.answers[k] === pending[k]) delete pending[k]; });
+    }
+    if (viewSlide == null || viewSlide === prevHost || v.slide >= viewSlide || !canView(viewSlide)) viewSlide = v.slide;
+    prevHost = v.slide;
+    render();
+  }
+
+  /* ───────── Helpers over the view ───────── */
+  function slideAt(i) { return V.slides[i]; }
+  function players() { return V.players; }
+  function meRow() { if (!V || !V.me) return null; for (var i = 0; i < V.players.length; i++) if (V.players[i].id === V.me.id) return V.players[i]; return null; }
+  function myAnswer(qi) { if (pending[qi]) return pending[qi]; return V.me ? V.me.answers[qi] : null; }
+  function isRevealed(qi) { return V.revealed.indexOf(qi) >= 0; }
+  function canView(i) {
+    if (!V || i < 0 || i >= V.slides.length) return false;
+    if (i <= V.slide) return true;
+    return V.slide >= 1 && V.slides[i].t === 'q';   // players may run ahead on questions only
+  }
+  function nextIdx() { for (var i = viewSlide + 1; i < V.slides.length; i++) if (canView(i)) return i; return -1; }
+  function prevIdx() { for (var i = viewSlide - 1; i >= 0; i--) if (canView(i)) return i; return -1; }
+
+  function slideLabel(s) {
+    switch (s.t) {
+      case 'welcome': return 'LET’S PLAY';
+      case 'rules': return 'HOW TO PLAY';
+      case 'q': return 'QUESTION ' + (s.qi + 1) + ' / ' + V.total;
+      case 'a': return 'ANSWER ' + (s.qi + 1) + ' / ' + V.total;
+      case 'half': return 'HALFTIME CHECK-IN';
+      case 'final': return 'FINAL SCORE';
+      case 'tb': return 'BONUS TIEBREAKER';
+      case 'tba': return 'BONUS ANSWER';
+      case 'winners': return 'CHAMPIONS';
+      default: return 'THANK YOU';
+    }
+  }
+  function jumpLabel(s) {
+    switch (s.t) {
+      case 'welcome': return 'Welcome';
+      case 'rules': return 'Quick rules';
+      case 'q': return 'Question ' + (s.qi + 1);
+      case 'a': return '   Answer ' + (s.qi + 1);
+      case 'half': return 'Halftime leaderboard';
+      case 'final': return 'Final standings';
+      case 'tb': return 'Bonus tiebreaker';
+      case 'tba': return '   Bonus answer';
+      case 'winners': return 'Winners (top 2)';
+      default: return 'Thank you';
+    }
+  }
+  function hostNextLabel() {
+    var n = V.slides[V.slide + 1];
+    if (!n) return 'End of game';
+    switch (n.t) {
+      case 'rules': return 'Start the game →';
+      case 'q': return 'Question ' + (n.qi + 1) + ' →';
+      case 'a': case 'tba': return 'Reveal →';
+      case 'half': return 'Halftime →';
+      case 'final': return 'Finish →';
+      case 'tb': return 'Tiebreaker →';
+      case 'winners': return 'Crown the winners →';
+      default: return 'Wrap up →';
+    }
+  }
+  function placeLabel(p, list) {
+    var tied = list.filter(function (x) { return x.rank === p.rank; }).length > 1;
+    return (tied ? 'T-' : '') + ord(p.rank) + ' PLACE';
+  }
+  function needsTiebreak() {
+    return !V.tbRevealed && players().filter(function (p) { return p.rank <= 2; }).length > 2;
+  }
+
+  /* ───────── Slide renderers ───────── */
+  function stageHTML(i, role) {
+    var s = slideAt(i), host = role === 'host', ps = players(), n = ps.length;
+    var me = meRow();
+    switch (s.t) {
+      case 'welcome':
+        return '<div class="center">' +
+          '<p class="eyebrow">LET’S PLAY</p>' +
+          '<h1 class="title"><span class="w">CHRISTMAS</span><span class="g">TRIVIA SHOWDOWN</span></h1>' +
+          '<p class="sub">' + V.total + ' questions &nbsp;•&nbsp; ' + V.maxPlayers + ' players &nbsp;•&nbsp; about 15 minutes</p>' +
+          '<p class="lobby">' + n + ' of ' + V.maxPlayers + ' players have joined</p>' +
+          '<div class="roster">' + ps.map(function (p) { return '<span class="pchip' + (V.me && p.id === V.me.id ? ' me' : ' on') + '">' + esc(p.name) + '</span>'; }).join('') + '</div>' +
+          '<p class="foot">' + (host ? 'When everyone’s in, press <strong>Start the game</strong>.' : 'You’re in! Hang tight — the host will start in a moment.') + '</p>' +
+          '</div>';
+
+      case 'rules':
+        return '<div><h2 class="headline" style="color:#fff">QUICK RULES</h2><ol class="rules">' +
+          '<li>Everyone plays individually.</li>' +
+          '<li>Tap A, B, C, or D on your screen. You can change your pick until the host reveals.</li>' +
+          '<li>The host reveals the answer after each round.</li>' +
+          '<li>1 point per correct answer — scores are counted automatically.</li>' +
+          '<li>Top 2 scores win. Ties for a top-2 spot are settled by the bonus question.</li>' +
+          '</ol><p class="foot">Waiting on the host? Tap <strong>Next</strong> to answer ahead — results unlock as the host reveals.</p></div>';
+
+      case 'q': {
+        var q = V.questions[s.qi], rev = isRevealed(s.qi), mine = host ? null : myAnswer(s.qi);
+        var tiles = LETTERS.map(function (L, k) {
+          var cls = 'tile t' + L, badge = '';
+          if (rev) {
+            if (L === q.a) { cls += ' correct'; badge = '<span class="badge">' + (mine === L ? 'YOU GOT IT ✓' : 'ANSWER') + '</span>'; }
+            else if (L === mine) { cls += ' wrong'; badge = '<span class="badge">YOUR PICK</span>'; }
+            else cls += ' dim';
+          } else if (L === mine) { cls += ' picked'; badge = '<span class="badge">LOCKED IN</span>'; }
+          var inner = '<span class="letter">' + L + '</span><span>' + esc(q.c[k]) + '</span>' + badge;
+          if (host) return '<div class="' + cls + '">' + inner + '</div>';
+          return '<button type="button" class="' + cls + '" data-act="pick" data-qi="' + s.qi + '" data-l="' + L + '" aria-pressed="' + (L === mine) + '"' + (rev ? ' disabled' : '') + ' aria-label="Answer ' + L + ': ' + esc(q.c[k]) + '">' + inner + '</button>';
+        }).join('');
+        var foot;
+        if (host) {
+          var pct = n ? Math.round(q.answered / n * 100) : 0;
+          foot = '<p class="foot"><strong>' + q.answered + ' of ' + n + '</strong> players have answered</p><div class="progress" aria-hidden="true"><i style="width:' + pct + '%"></i></div>';
+        } else if (rev) {
+          foot = '<p class="foot">' + (mine === q.a ? '<strong>Correct — +1 point!</strong>' : mine ? 'Not this time — the answer was <strong>' + q.a + '</strong>.' : 'Answers are closed for this question.') + '</p>';
+        } else {
+          foot = '<p class="foot">' + (mine ? 'Locked in: <strong>' + mine + '</strong>. You can change it until the reveal.' : 'Tap your answer (or press A–D).') + '</p>';
+        }
+        return '<div><p class="qnum">QUESTION ' + pad2(s.qi + 1) + '</p><h2 class="qtext">' + esc(q.q) + '</h2><div class="tiles" role="group" aria-label="Answer choices">' + tiles + '</div>' + foot + '</div>';
+      }
+
+      case 'a': {
+        var qa = V.questions[s.qi], idx = LETTERS.indexOf(qa.a), mine2 = host ? null : myAnswer(s.qi);
+        var res = '';
+        if (!host) {
+          res = mine2 === qa.a ? '<div class="result win">🎉 You got it — +1 point</div>'
+              : mine2 ? '<div class="result">You picked ' + mine2 + ' — no point this round</div>'
+              : '<div class="result">No answer submitted</div>';
+        }
+        return '<div class="center"><p class="kicker">THE CORRECT ANSWER IS…</p>' +
+          '<div class="answer-card">' + qa.a + '<span class="sep">•</span>' + esc(qa.c[idx]) + '</div>' +
+          '<p class="why">' + esc(qa.why) + '</p>' + res +
+          '<p class="stat">' + (qa.correct != null ? qa.correct : 0) + ' of ' + n + ' players got it right</p></div>';
+      }
+
+      case 'half': {
+        var top = ps.slice(0, 3), rows = '';
+        for (var r = 0; r < 3; r++) {
+          var p = top[r];
+          rows += p ? '<div class="lrow p' + (r + 1) + '"><span class="place">' + placeLabel(p, ps) + '</span><span>' + esc(p.name) + '</span><span class="pts">' + p.score + ' pts</span></div>'
+                    : '<div class="lrow empty"><span class="place">' + ord(r + 1) + ' PLACE</span><span>—</span><span></span></div>';
+        }
+        return '<div class="center"><h2 class="headline">WHO’S IN THE LEAD?</h2><p class="sub">After ' + V.revealed.length + ' revealed questions • live from the scoreboard</p>' +
+          '<div class="lb">' + rows + '</div>' +
+          (me ? '<p class="foot">You: <strong>' + me.score + ' pts</strong> · ' + placeLabel(me, ps).toLowerCase().replace(' place', '') + ' of ' + n + '</p>' : '') + '</div>';
+      }
+
+      case 'final': {
+        var board = ps.map(function (p) {
+          return '<div class="brow' + (p.rank <= 2 ? ' top' : '') + (V.me && p.id === V.me.id ? ' me' : '') + '"><span class="rk">#' + p.rank + '</span><span>' + esc(p.name) + '</span><span>' + p.score + ' / ' + V.total + '</span></div>';
+        }).join('') || '<p class="muted">No players yet.</p>';
+        var tie = needsTiebreak();
+        return '<div class="center"><p class="kicker">FINAL SCORE</p><h2 class="headline">AND THE STANDINGS ARE…</h2>' +
+          '<div class="banner' + (tie ? ' warn' : '') + '">' + (tie ? '🔔 Tie for a top-2 spot! The bonus question will decide it.' : 'Top 2 are set — the bonus round is for bragging rights.') + '</div>' +
+          '<div class="board">' + board + '</div></div>';
+      }
+
+      case 'tb': {
+        var tbIn = ps.filter(function (p) { return p.tbIn; }).length, body;
+        if (host) body = '<p class="foot"><strong>' + tbIn + ' of ' + n + '</strong> guesses are in</p>';
+        else if (V.tbRevealed) body = '<p class="foot">Guesses are closed.' + (V.me && V.me.tb != null ? ' Yours: <strong>' + V.me.tb + '</strong>' : '') + '</p>';
+        else body = '<form class="tb" id="tbForm" novalidate><label class="sr-only" for="tbInput">Your guess</label>' +
+          '<input class="input" id="tbInput" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="Your guess" value="' + (V.me && V.me.tb != null ? V.me.tb : '') + '">' +
+          '<button class="btn primary" type="submit">' + (V.me && V.me.tb != null ? 'Update guess' : 'Submit guess') + '</button></form>' +
+          '<p class="foot">' + (V.me && V.me.tb != null ? 'Your guess: <strong>' + V.me.tb + '</strong> — you can change it until the reveal.' : 'Closest number wins.') + '</p>';
+        return '<div class="center"><p class="kicker">BONUS TIEBREAKER</p><h2 class="headline">BONUS ROUND</h2><h3 class="qtext" style="margin-top:14px">' + esc(V.tiebreak.q) + '</h3>' + body + '</div>';
+      }
+
+      case 'tba': {
+        var guesses = ps.filter(function (p) { return p.tb != null; }).sort(function (a, b) { return a.dist - b.dist; }).slice(0, 5);
+        var list = guesses.map(function (p, k) { return '<div class="brow' + (k === 0 ? ' top' : '') + '"><span class="rk">' + (k + 1) + '</span><span>' + esc(p.name) + ' guessed ' + p.tb + '</span><span>off by ' + p.dist + '</span></div>'; }).join('');
+        var mine3 = (!host && V.me && V.me.tb != null) ? '<div class="result">Your guess: ' + V.me.tb + ' — off by ' + Math.abs(V.me.tb - V.tiebreak.a) + '</div>' : '';
+        return '<div class="center"><p class="kicker">THE ANSWER IS…</p><div class="answer-card">' + V.tiebreak.a + ' GIFTS</div><p class="why">' + esc(V.tiebreak.why) + '</p>' + mine3 +
+          (list ? '<div class="board" style="max-height:32vh">' + list + '</div>' : '') + '</div>';
+      }
+
+      case 'winners': {
+        var g1 = ps.filter(function (p) { return p.rank === 1; }), g2 = ps.filter(function (p) { return p.rank === 2; });
+        if (!g1.length) return '<div class="center"><h2 class="headline">No players joined this game.</h2></div>';
+        function step(group, cls, medal, label) {
+          if (!group.length) return '<div></div>';
+          return '<div class="step ' + cls + '"><div class="medal">' + medal + '</div><div class="pl">' + label + (group.length > 1 ? ' (TIE)' : '') + '</div><div class="nm">' + group.map(function (p) { return esc(p.name); }).join(' &amp; ') + '</div><div class="sc">' + group[0].score + ' / ' + V.total + ' points</div></div>';
+        }
+        var mineW = '';
+        if (me) mineW = me.rank <= 2 ? '<div class="result win">🎉 That’s you — congratulations!</div>' : '<p class="foot">Thanks for playing! You finished <strong>#' + me.rank + '</strong> with ' + me.score + ' points.</p>';
+        return '<div class="center"><p class="kicker">HOLIDAY TRIVIA CHAMPIONS</p><h2 class="headline">AND THE WINNERS ARE…</h2>' +
+          '<div class="podium">' + step(g2, 'second', '🥈', '2ND PLACE') + step(g1, 'first', '🏆', g1.length > 1 ? 'CO-CHAMPIONS' : '1ST PLACE') + '</div>' + mineW + '</div>';
+      }
+
+      default:
+        return '<div class="center big-thanks"><p class="eyebrow">THAT’S A WRAP</p><h1 class="title"><span class="w">THANK YOU FOR PLAYING!</span><span class="g">TRIVIA SHOWDOWN</span></h1><p class="sub" style="font-size:1.2rem;color:#fff;font-weight:800">Have a Merry Christmas &amp; Happy New Year!</p></div>';
+    }
+  }
+
+  /* ───────── Screens ───────── */
+  function loginHTML() {
+    if (MODE === 'none') return '<section class="login"><div class="login-card"><h1 class="headline">Setup needed</h1><p class="sub">Keep <strong>index.html</strong> and <strong>engine.js</strong> in the same folder, then reopen this page.</p></div></section>';
+    var ps = V ? V.players : [], full = V && ps.length >= V.maxPlayers;
+    var head = '<p class="eyebrow">LET’S PLAY</p><h1 class="title"><span class="w">CHRISTMAS</span><span class="g">TRIVIA SHOWDOWN</span></h1><p class="sub">15 questions &nbsp;•&nbsp; up to 13 players &nbsp;•&nbsp; about 15 minutes</p>';
+    var body;
+    if (showHostLogin) {
+      body = '<form class="join" id="hostForm" novalidate><label class="lbl" for="pinInput">Host PIN</label>' +
+        '<input class="input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter host PIN">' +
+        '<button class="btn primary" type="submit">Open host controls →</button></form>' +
+        '<button type="button" class="link" data-act="hide-host">← I’m a player</button>';
+    } else {
+      body = '<form class="join" id="joinForm" novalidate><label class="lbl" for="nameInput">Your name</label>' +
+        '<input class="input" id="nameInput" maxlength="24" autocomplete="name" placeholder="First name and last initial"' + (full ? ' disabled' : '') + '>' +
+        '<button class="btn primary" type="submit"' + (full ? ' disabled' : '') + '>Join the game →</button></form>' +
+        (full ? '<div class="notice">The game is full (13 players). Already joined? Ask the host to remove your old entry, or rejoin with the exact same name.</div>' : '') +
+        '<p class="lobby">' + ps.length + ' of ' + (V ? V.maxPlayers : 13) + ' players joined</p>' +
+        '<div class="roster">' + ps.map(function (p) { return '<span class="pchip on">' + esc(p.name) + '</span>'; }).join('') + '</div>' +
+        '<button type="button" class="link" data-act="show-host" style="margin-top:14px">I’m the host</button>';
+    }
+    var demo = MODE === 'local' ? '<div class="notice"><strong>Local demo mode.</strong> Players sync only across tabs in this browser. To play across devices, run <code>node server.js</code> and share the link it prints.</div>' : '';
+    return '<section class="login"><div class="login-card">' + head + body + demo + '</div></section>';
+  }
+
+  function playerHTML() {
+    var s = slideAt(viewSlide), ni = nextIdx(), pi = prevIdx();
+    var state = viewSlide === V.slide ? 'live' : (viewSlide > V.slide ? 'ahead' : 'review');
+    var syncTxt = state === 'live' ? 'Live with host' : state === 'ahead' ? 'Ahead of the host' : 'Reviewing';
+    var nextTxt = ni < 0 ? 'Waiting for host…' : (ni > V.slide ? 'Next question →' : 'Next →');
+    var anim = lastAnim !== 'p' + viewSlide ? ' enter' : ''; lastAnim = 'p' + viewSlide;
+    return '<section class="game">' +
+      '<div class="statusbar"><span class="slabel">' + slideLabel(s) + '</span><span class="sync ' + state + '"><span class="dot"></span>' + syncTxt + '</span></div>' +
+      '<div class="stage' + anim + '">' + stageHTML(viewSlide, 'player') + '</div>' +
+      '<nav class="pnav" aria-label="Slide navigation">' +
+        '<button type="button" class="btn ghost" data-act="pback"' + (pi < 0 ? ' disabled' : '') + '>← Back</button>' +
+        '<div class="mid">' + (state !== 'live' ? '<button type="button" class="btn green" data-act="plive">Back to live</button>' : '') + '</div>' +
+        '<button type="button" class="btn primary" data-act="pnext"' + (ni < 0 ? ' disabled' : '') + '>' + nextTxt + '</button>' +
+      '</nav></section>';
+  }
+
+  function hostHTML() {
+    var s = slideAt(V.slide), ps = players(), n = ps.length;
+    var anim = lastAnim !== 'h' + V.slide ? ' enter' : ''; lastAnim = 'h' + V.slide;
+    var opts = V.slides.map(function (x, i) { return '<option value="' + i + '"' + (i === V.slide ? ' selected' : '') + '>' + (i + 1) + ' · ' + esc(jumpLabel(x)) + '</option>'; }).join('');
+
+    var key = '<p class="muted">No question on this slide.</p>';
+    if (s.t === 'q' || s.t === 'a') {
+      var q = V.questions[s.qi];
+      key = '<div class="key">Q' + (s.qi + 1) + ': ' + q.a + ' • ' + esc(q.c[LETTERS.indexOf(q.a)]) + '<small>' + esc(q.why) + '</small></div>';
+    } else if (s.t === 'tb' || s.t === 'tba') {
+      key = '<div class="key">' + V.tiebreak.a + ' gifts<small>' + esc(V.tiebreak.why) + '</small></div>';
+    }
+
+    var respTitle = 'Players', chips;
+    if (s.t === 'q') {
+      respTitle = 'Responses · ' + V.questions[s.qi].answered + '/' + n;
+      chips = ps.map(function (p) { return '<span class="pchip' + (p.answered.indexOf(s.qi) >= 0 ? ' on' : '') + '">' + esc(p.name) + '</span>'; }).join('');
+    } else if (s.t === 'tb') {
+      respTitle = 'Guesses · ' + ps.filter(function (p) { return p.tbIn; }).length + '/' + n;
+      chips = ps.map(function (p) { return '<span class="pchip' + (p.tbIn ? ' on' : '') + '">' + esc(p.name) + '</span>'; }).join('');
+    } else {
+      respTitle = 'Players · ' + n + '/' + V.maxPlayers;
+      chips = ps.map(function (p) { return '<span class="pchip on">' + esc(p.name) + '</span>'; }).join('');
+    }
+
+    var board = ps.map(function (p) {
+      return '<div class="srow"><span class="rk">' + p.rank + '</span><span>' + esc(p.name) + '</span><strong>' + p.score + '</strong>' +
+        '<button type="button" class="x" data-act="kick" data-pid="' + esc(p.id) + '" data-name="' + esc(p.name) + '" title="Remove ' + esc(p.name) + '" aria-label="Remove ' + esc(p.name) + '">✕</button></div>';
+    }).join('') || '<p class="muted">Waiting for players to join…</p>';
+
+    var link = MODE === 'server' ? location.origin + location.pathname.replace(/index\.html$/, '') : '';
+    var invite = MODE === 'server'
+      ? '<p class="mono" id="joinLink">' + esc(link) + '</p><button type="button" class="btn ghost sm" data-act="copy">Copy join link</button>'
+      : '<p class="muted">Local demo mode — open this file in more tabs of this browser to simulate players. Use <code>node server.js</code> for real devices.</p>';
+
+    return '<section class="host' + (presenting ? ' presenting' : '') + '">' +
+      '<div class="host-main">' +
+        '<div class="statusbar"><span class="slabel">' + slideLabel(s) + '</span><span class="sync live"><span class="dot"></span>Slide ' + (V.slide + 1) + ' of ' + V.slides.length + '</span></div>' +
+        '<div class="stage' + anim + '">' + stageHTML(V.slide, 'host') + '</div>' +
+        '<div class="hostnav">' +
+          '<button type="button" class="btn ghost" data-act="hprev"' + (V.slide === 0 ? ' disabled' : '') + '>← Back</button>' +
+          '<label class="sr-only" for="jump">Jump to slide</label><select id="jump">' + opts + '</select>' +
+          '<button type="button" class="btn ghost" data-act="present">' + (presenting ? 'Show host panel' : 'Presenter view') + '</button>' +
+          '<button type="button" class="btn primary" data-act="hnext"' + (V.slide >= V.slides.length - 1 ? ' disabled' : '') + '>' + hostNextLabel() + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<aside class="panel" aria-label="Host panel">' +
+        '<div class="card"><h3>Answer key <span>host only</span></h3>' + key + '</div>' +
+        '<div class="card"><h3>' + respTitle + '</h3><div class="chips">' + (chips || '<p class="muted">No players yet.</p>') + '</div></div>' +
+        '<div class="card"><h3>Scoreboard</h3>' + board + '</div>' +
+        '<div class="card"><h3>Invite players</h3>' + invite + '</div>' +
+        '<div class="card"><h3>Game</h3><p class="muted" style="margin-bottom:10px">Keyboard: → / Space next · ← back</p><button type="button" class="btn danger sm" data-act="reset">Reset game</button></div>' +
+      '</aside></section>';
+  }
+
+  function renderTopbar() {
+    var el = $('#tbRight'); if (!el) return;
+    var conn = '<span class="chip" title="' + (connected ? 'Connected' : 'Reconnecting…') + '"><span class="dot' + (connected ? '' : ' off') + '"></span>' + (MODE === 'local' ? 'Local demo' : connected ? 'Live' : 'Reconnecting…') + '</span>';
+    var who = '';
+    if (session.role === 'host') who = '<span class="chip">🎅 <b>HOST</b></span><button type="button" class="link" data-act="logout">Sign out</button>';
+    else if (session.role === 'player' && V && V.me) {
+      var me = meRow();
+      who = '<span class="chip">' + esc(V.me.name) + ' · <b>' + (me ? me.score : 0) + ' pts</b></span><button type="button" class="link" data-act="logout">Sign out</button>';
+    }
+    el.innerHTML = conn + who;
+  }
+
+  function render() {
+    var root = $('#view');
+    var ae = document.activeElement, fid = ae && ae.id, fval = (ae && ae.tagName === 'INPUT') ? ae.value : null;
+    if (!session.role || !V) root.innerHTML = loginHTML();
+    else if (session.role === 'host') root.innerHTML = hostHTML();
+    else root.innerHTML = playerHTML();
+    if (fid) {
+      var el = document.getElementById(fid);
+      if (el) { if (fval != null && el.tagName === 'INPUT') el.value = fval; el.focus(); }
+    }
+    renderTopbar();
+    var cur = !session.role || !V ? null : slideAt(session.role === 'host' ? V.slide : viewSlide);
+    confetti(cur && cur.t === 'winners');
+  }
+
+  var confettiOn = false;
+  function confetti(on) {
+    var box = $('#confetti');
+    if (on === confettiOn) return; confettiOn = on;
+    if (!on) { box.innerHTML = ''; return; }
+    var colors = ['#E6B44C', '#FFFFFF', '#5FA845', '#E94B3C', '#3AA0E0', '#F6DDE0'], html = '';
+    for (var i = 0; i < 90; i++) {
+      html += '<i style="left:' + (Math.random() * 100) + '%;background:' + colors[i % colors.length] + ';animation-duration:' + (2.8 + Math.random() * 2.6) + 's;animation-delay:' + (Math.random() * 1.4) + 's;transform:rotate(' + (Math.random() * 360) + 'deg)"></i>';
+    }
+    box.innerHTML = html;
+  }
+
+  /* ───────── Actions ───────── */
+  function send(a) {
+    return T.send(a).then(function (r) { if (!r.ok) toast(r.error || 'Something went wrong.', true); return r; });
+  }
+  function hostGo(i) { if (i < 0 || i >= V.slides.length) return; send({ type: 'goto', slide: i }); }
+  function pick(qi, L) {
+    if (!V.me || isRevealed(qi)) return;
+    pending[qi] = L; render();
+    send({ type: 'answer', id: V.me.id, qi: qi, letter: L }).then(function (r) { if (!r.ok) { delete pending[qi]; render(); } });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    var act = b.getAttribute('data-act');
+    switch (act) {
+      case 'pick': pick(parseInt(b.getAttribute('data-qi'), 10), b.getAttribute('data-l')); break;
+      case 'pnext': { var ni = nextIdx(); if (ni >= 0) { viewSlide = ni; render(); } break; }
+      case 'pback': { var pi = prevIdx(); if (pi >= 0) { viewSlide = pi; render(); } break; }
+      case 'plive': viewSlide = V.slide; render(); break;
+      case 'hnext': hostGo(V.slide + 1); break;
+      case 'hprev': hostGo(V.slide - 1); break;
+      case 'present': presenting = !presenting; render(); break;
+      case 'show-host': showHostLogin = true; render(); setTimeout(function () { var p = $('#pinInput'); if (p) p.focus(); }, 0); break;
+      case 'hide-host': showHostLogin = false; render(); break;
+      case 'kick':
+        if (confirm('Remove ' + b.getAttribute('data-name') + ' from the game? Their score will be deleted.')) send({ type: 'kick', pid: b.getAttribute('data-pid') });
+        break;
+      case 'reset':
+        if (confirm('Reset the game? This signs everyone out and clears all scores.')) send({ type: 'reset' }).then(function () { toast('Game reset. Players can join again.'); });
+        break;
+      case 'copy': {
+        var txt = $('#joinLink') ? $('#joinLink').textContent : '';
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('Join link copied.'); }, function () { toast('Copy the link above and paste it in the Teams chat.'); });
+        break;
+      }
+      case 'logout':
+        if (session.role === 'player' && !confirm('Sign out? Your score is kept — rejoin with the same name to continue.')) return;
+        session = {}; saveSession(); viewSlide = null; prevHost = null; showHostLogin = false; presenting = false; T.connect(); render();
+        break;
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'jump') hostGo(parseInt(e.target.value, 10));
+  });
+
+  document.addEventListener('submit', function (e) {
+    var f = e.target; e.preventDefault();
+    if (f.id === 'joinForm') {
+      var name = ($('#nameInput').value || '').trim();
+      if (!name) { toast('Please enter your name.', true); $('#nameInput').focus(); return; }
+      T.send({ type: 'join', name: name }).then(function (r) {
+        if (!r.ok) return toast(r.error, true);
+        session = { role: 'player', id: r.id, name: r.name }; saveSession();
+        toast(r.rejoined ? 'Welcome back, ' + r.name + '!' : 'You’re in, ' + r.name + '! 🎄');
+        if (document.activeElement) document.activeElement.blur();
+        T.connect();
+      });
+    } else if (f.id === 'hostForm') {
+      var pin = ($('#pinInput').value || '').trim();
+      T.hostLogin(pin).then(function (r) {
+        if (!r.ok) return toast(r.error, true);
+        session = { role: 'host', token: r.token }; saveSession(); showHostLogin = false;
+        if (document.activeElement) document.activeElement.blur();
+        T.connect();
+      });
+    } else if (f.id === 'tbForm') {
+      var raw = ($('#tbInput').value || '').trim(), v = Number(raw);
+      if (raw === '' || !isFinite(v) || v < 0 || v > 100000 || Math.floor(v) !== v) { toast('Enter a whole number between 0 and 100,000.', true); return; }
+      send({ type: 'tiebreak', id: V.me.id, value: v }).then(function (r) { if (r.ok) { toast('Guess saved: ' + v); if (document.activeElement) document.activeElement.blur(); } });
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!V || !session.role) return;
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (session.role === 'host') {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); hostGo(V.slide + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); hostGo(V.slide - 1); }
+    } else {
+      var s = slideAt(viewSlide), k = e.key.toUpperCase();
+      if (s.t === 'q' && LETTERS.indexOf(k) >= 0) pick(s.qi, k);
+      else if (e.key === 'ArrowRight') { var ni = nextIdx(); if (ni >= 0) { viewSlide = ni; render(); } }
+      else if (e.key === 'ArrowLeft') { var pi = prevIdx(); if (pi >= 0) { viewSlide = pi; render(); } }
+    }
+  });
+
+  /* ───────── Ambient decor ───────── */
+  (function decor() {
+    var colors = ['#E94B3C', '#F4C542', '#3AA0E0', '#5DBB63', '#F08BD0', '#FFFFFF'], html = '';
+    var count = Math.max(18, Math.min(48, Math.round(window.innerWidth / 30)));
+    for (var i = 0; i < count; i++) html += '<span class="bulb" style="--c:' + colors[i % colors.length] + ';--d:' + (i % 4) * 0.4 + 's"></span>';
+    $('#lights').innerHTML = html;
+    var sn = '';
+    for (var j = 0; j < 26; j++) sn += '<span class="flake" style="left:' + (Math.random() * 100) + '%;font-size:' + (12 + Math.random() * 18) + 'px;animation-duration:' + (12 + Math.random() * 16) + 's;animation-delay:-' + (Math.random() * 20) + 's">❄</span>';
+    $('#snow').innerHTML = sn;
+  })();
+
+  /* ───────── Boot ───────── */
+  if (T) T.connect();
+  render();
+})();
+</script>
+</body>
+</html>
