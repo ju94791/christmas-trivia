@@ -1,13 +1,10 @@
-/*  Holiday Trivia Showdown — live game server
-    Zero dependencies. Requires Node.js 16+.
-    Run:   node server.js
-    Opts:  PORT=3000  HOST_PIN=2026  (environment variables)            */
+/*  Holiday Trivia Showdown — live game server (firewall-friendly: polling, GET-only API)
+    Zero dependencies. Node.js 16+.  Env vars: PORT, HOST_PIN                      */
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const os = require('os');
 const E = require('./engine.js');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -22,19 +19,13 @@ try {
 } catch (_) { /* fresh game */ }
 
 const hostTokens = new Set();
-const clients = new Set();
 let saveTimer = null;
-
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => fs.writeFile(STATE_FILE, JSON.stringify(state), () => {}), 150);
 }
-function push(c) {
-  try { c.res.write('data: ' + JSON.stringify(E.view(state, { id: c.id, host: c.host })) + '\n\n'); } catch (_) {}
-}
-function broadcast() { clients.forEach(push); }
 function json(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Pragma': 'no-cache' });
   res.end(JSON.stringify(obj));
 }
 function readBody(req) {
@@ -54,37 +45,32 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(INDEX).pipe(res);
     }
     if (req.method === 'GET' && url.pathname === '/engine.js') {
-      // In live mode the browser never receives the answer key.
       res.writeHead(200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-store' });
-      return res.end('window.TRIVIA_MODE="server";');
+      return res.end('window.TRIVIA_MODE="server";');   // answer key never sent to browsers
     }
-    if (req.method === 'GET' && url.pathname === '/events') {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
-      res.write('retry: 2000\n\n');
-      const c = { res, id: url.searchParams.get('id') || null, host: hostTokens.has(url.searchParams.get('token') || '') };
-      clients.add(c);
-      push(c);
-      const hb = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 20000);
-      req.on('close', () => { clearInterval(hb); clients.delete(c); });
-      return;
+    if (req.method === 'GET' && url.pathname === '/api/state') {
+      const id = url.searchParams.get('id') || null;
+      const host = hostTokens.has(url.searchParams.get('token') || '');
+      return json(res, 200, E.view(state, { id, host }));
     }
-    if (req.method === 'POST' && url.pathname === '/api/host-login') {
-      const b = await readBody(req);
-      if (String(b.pin || '') !== HOST_PIN) return json(res, 403, { ok: false, error: 'That host PIN is not correct.' });
+    if (url.pathname === '/api/host-login') {
+      const pin = req.method === 'POST' ? String((await readBody(req)).pin || '') : String(url.searchParams.get('pin') || '');
+      if (pin !== HOST_PIN) return json(res, 403, { ok: false, error: 'That host PIN is not correct.' });
       const token = crypto.randomBytes(16).toString('hex');
       hostTokens.add(token);
       return json(res, 200, { ok: true, token });
     }
-    if (req.method === 'POST' && url.pathname === '/api/action') {
-      const b = await readBody(req);
+    if (url.pathname === '/api/act' || url.pathname === '/api/action') {
+      const b = req.method === 'POST' ? await readBody(req) : JSON.parse(url.searchParams.get('d') || '{}');
       const a = b.action || {};
       const isHostAction = E.HOST_ACTIONS.indexOf(a.type) >= 0;
-      if (isHostAction && !hostTokens.has(b.token)) return json(res, 403, { ok: false, error: 'Host access required. Please sign in as host again.' });
+      if (isHostAction && !hostTokens.has(b.token)) return json(res, 403, { ok: false, error: 'Host access required. Please sign out and sign in as host again.' });
       if (!isHostAction && a.type !== 'join' && !(a.id && state.players[a.id])) return json(res, 401, { ok: false, error: 'Your session expired. Please join again.' });
       const r = E.apply(state, a);
-      if (r.ok) { persist(); broadcast(); }
+      if (r.ok) persist();
       return json(res, r.ok ? 200 : 400, r);
     }
+    if (url.pathname === '/health') return json(res, 200, { ok: true });
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not found');
   } catch (e) {
@@ -93,11 +79,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  const ips = [];
-  Object.values(os.networkInterfaces()).forEach(list => (list || []).forEach(n => { if (n.family === 'IPv4' && !n.internal) ips.push(n.address); }));
-  console.log('\n  🎄  Holiday Trivia Showdown is live\n');
-  console.log('  On this computer:   http://localhost:' + PORT);
-  ips.forEach(ip => console.log('  Share with players: http://' + ip + ':' + PORT));
-  console.log('\n  Host PIN: ' + HOST_PIN + '   (change with HOST_PIN=xxxx node server.js)');
-  console.log('  Saved game state:  ' + STATE_FILE + '\n');
+  console.log('Holiday Trivia Showdown running on port ' + PORT + ' | Host PIN set: ' + (process.env.HOST_PIN ? 'custom' : 'default 2026'));
 });
