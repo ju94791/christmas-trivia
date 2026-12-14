@@ -242,26 +242,40 @@ form.tb .input{width:200px;text-align:center;font-size:1.4rem}
   /* ───────── Transport: live server (SSE) or local demo (localStorage) ───────── */
   var T = MODE === 'server' ? serverTransport() : (MODE === 'local' ? localTransport() : null);
 
-  function serverTransport() {
-    var es = null;
-    function post(url, body) {
-      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-        .then(function (r) { return r.json(); })
-        .catch(function () { return { ok: false, error: 'Can’t reach the game server. Check your connection.' }; });
+   function serverTransport() {
+    var timer = null, busy = false, fails = 0, last = '';
+    function get(path, params) {
+      var q = new URLSearchParams(params || {});
+      q.set('_', Date.now());
+      return fetch(path + '?' + q.toString(), { cache: 'no-store', credentials: 'same-origin' })
+        .then(function (r) { return r.json(); });
+    }
+    function poll() {
+      if (busy) return;
+      busy = true;
+      var p = {};
+      if (session.id) p.id = session.id;
+      if (session.token) p.token = session.token;
+      get('api/state', p)
+        .then(function (v) {
+          fails = 0; setConn(true);
+          var s = JSON.stringify(v);
+          if (s !== last) { last = s; onView(v); }   // only redraw when something changed
+        })
+        .catch(function () { if (++fails > 2) setConn(false); })
+        .then(function () { busy = false; });
     }
     return {
-      connect: function () {
-        if (es) es.close();
-        var p = new URLSearchParams();
-        if (session.id) p.set('id', session.id);
-        if (session.token) p.set('token', session.token);
-        es = new EventSource('events?' + p.toString());
-        es.onopen = function () { setConn(true); };
-        es.onerror = function () { setConn(false); };
-        es.onmessage = function (e) { try { onView(JSON.parse(e.data)); } catch (_) {} };
+      connect: function () { clearInterval(timer); last = ''; busy = false; poll(); timer = setInterval(poll, 1500); },
+      send: function (action) {
+        return get('api/act', { d: JSON.stringify({ action: action, token: session.token }) })
+          .then(function (r) { last = ''; poll(); return r; })
+          .catch(function () { return { ok: false, error: 'Can’t reach the game server. Check your connection.' }; });
       },
-      send: function (action) { return post('api/action', { action: action, token: session.token }); },
-      hostLogin: function (pin) { return post('api/host-login', { pin: pin }); }
+      hostLogin: function (pin) {
+        return get('api/host-login', { pin: pin })
+          .catch(function () { return { ok: false, error: 'Can’t reach the game server.' }; });
+      }
     };
   }
 
